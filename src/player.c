@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <stdbool.h>
 #include "player.h"
 #include "deck_maneger.h"
 
@@ -599,4 +600,134 @@ Comb findStraight(Player *player, int cardFaceRange) {
     }
 
     return comb;
+}
+
+Comb playFirst(Player *player, int combNum) {
+    int i, j;
+    int combTendency;
+    int targetSeq = -1;
+    Comb targetComb;
+    Comb curComb;
+
+    memset(&targetComb, 0, sizeof(targetComb));
+    memset(&curComb, 0, sizeof(curComb));
+
+    for (i = 0; i < combNum; i ++) {
+
+        combTendency = player->playPriority[i];
+
+        //Try the next priority if this one has no available comb.
+        memset(&targetComb, 0, sizeof(targetComb));
+        targetSeq = -1;
+
+        //Comb
+        for (j = 0; j < player->countPlan; j ++) {
+
+            if (player->combPlan[j].combId == combTendency && !(player->combPlan[j].isPlay)) {
+
+                //The first match is the base of this priority.
+                if (targetSeq == -1) {
+                    targetComb = player->combPlan[j];
+                    targetSeq = j;
+                    continue;
+                }
+
+                curComb = player->combPlan[j];
+
+                //Consider length of straight
+                if (combTendency == STRAIGHT) {
+
+                    //Prefer to play longer straight
+                    if (player->isPlayLong) {
+
+                        if (targetComb.cardNum != curComb.cardNum) {
+
+                            if (targetComb.cardNum < curComb.cardNum) {
+                                targetComb = curComb;
+                                targetSeq = j;
+                            }
+                        }
+                        else {
+
+                            //Prefer to play cards with higher points
+                            if (player->isPlayHigh) {
+
+                                if (targetComb.maxFace < curComb.maxFace) {
+                                    targetComb = curComb;
+                                    targetSeq = j;
+                                }
+                            }
+                            else {
+                                if (targetComb.maxFace > curComb.maxFace) {
+                                    targetComb = curComb;
+                                    targetSeq = j;
+                                }
+                            }
+                        }
+                    }
+                    else {
+                        if (targetComb.cardNum != curComb.cardNum) {
+
+                            if (targetComb.cardNum > curComb.cardNum) {
+                                targetComb = curComb;
+                                targetSeq = j;
+                            }
+                        }
+                        else {
+
+                            //Prefer to play cards with higher points
+                            if (player->isPlayHigh) {
+
+                                if (targetComb.maxFace < curComb.maxFace) {
+                                    targetComb = curComb;
+                                    targetSeq = j;
+                                }
+                            }
+                            else {
+                                if (targetComb.maxFace > curComb.maxFace) {
+                                    targetComb = curComb;
+                                    targetSeq = j;
+                                }
+                            }
+                        }
+                    }
+                }
+                else {
+                    //Prefer to play cards with higher points
+                    if (player->isPlayHigh) {
+
+                        if (targetComb.maxFace < curComb.maxFace) {
+                            targetComb = curComb;
+                            targetSeq = j;
+                        }
+                    }
+                    else {
+                        if (targetComb.maxFace > curComb.maxFace) {
+                            targetComb = curComb;
+                            targetSeq = j;
+                        }
+                    }
+                }
+            }
+        }
+
+        //No match for this priority, try the next one.
+        if (targetSeq == -1) {
+            continue;
+        }
+
+        break;
+    }
+
+    //update comb and card state
+    if (targetSeq != -1) {
+
+        player->combPlan[targetSeq].isPlay = true;
+
+        for (i = 0; i < player->combPlan[targetSeq].cardNum; i ++) {
+            player->deckPlayer[player->combPlan[targetSeq].seqInDeck[i]].isPlay = true;
+        }
+    }
+
+    return targetComb;
 }

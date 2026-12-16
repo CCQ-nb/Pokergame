@@ -25,7 +25,7 @@ typedef struct Card{
     int face;
     int suit;
     bool comb;
-    bool send;
+    bool isPlay;
 } Card;
 
 typedef struct Deck{

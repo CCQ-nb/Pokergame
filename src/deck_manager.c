@@ -19,7 +19,7 @@ void createDeck(Deck *deck) {
 
             deck->cards[(4 * i) + j].face = i + 1;
             deck->cards[(4 * i) + j].suit = SUIT[j];
-            deck->cards[(4 * i) + j].send = false;
+            deck->cards[(4 * i) + j].isPlay = false;
             deck->cards[(4 * i) + j].comb = false;
         }
     }
@@ -64,9 +64,9 @@ void dealCards(Player *players[], Deck *deck, int playerNum, int playerCardNum, 
 
         for (j = 0; j < playerCardNum; j ++) {
 
+            deck->cards[deck->top].isPlay = false;
             players[i]->deckPlayer[j] = deck->cards[deck->top];
             players[i]->top ++;
-            deck->cards[deck->top].send = true;
             deck->top ++; 
         }
     }

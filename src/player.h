@@ -2,10 +2,12 @@
 #define PLAYER_H
 
 #include <stdio.h>
+#include <stdbool.h>
 #include "deck_maneger.h"
 
 #define PLAYER_CARD_NUM 24
 #define PLAYER_NUM 2
+#define COMB_NUM 5
 
 
 typedef struct Card Card;
@@ -23,16 +25,26 @@ typedef struct Comb {
     int maxFace;
     int cardNum;
     int seqInDeck[PLAYER_CARD_NUM];
+
+    bool isPlay;
 } Comb;
 
 typedef struct Player{
+
     Card deckPlayer[PLAYER_CARD_NUM];
     Card deckPlan[PLAYER_CARD_NUM][PLAYER_CARD_NUM];
+    
     Comb combPlan[PLAYER_CARD_NUM];         //use countPlan to show number
+
     int countFace[PLAYER_CARD_NUM];
     int countSeq1[PLAYER_CARD_NUM];
     int countCount[PLAYER_CARD_NUM];
     int countPlan;
+
+    int playPriority[COMB_NUM];     //Card Play Priority
+    bool isPlayHigh;                //Tendency to play high-value cards
+    bool isPlayLong;                //Tendency to play longer straight
+
     int top;
 } Player;
 
@@ -46,5 +58,6 @@ extern void cardPlan(Player *player, int playerCardNum, int cardFaceRange);
 extern void displayComb(Player *players[], int playerNum);
 extern int findSeqInDeck(Player *player, int face, int cardFaceRange);
 extern Comb findStraight(Player *player, int cardFaceRange);
+extern Comb playFirst(Player *player, int combNum);
 
 #endif
