@@ -20,12 +20,11 @@ int main() {
 
     countPlayerCard(players, PLAYER_NUM, PLAYER_CARD_NUM);
 
-    cardPlan(players[0], PLAYER_CARD_NUM);
-    cardPlan(players[1], PLAYER_CARD_NUM);
+    cardPlan(players[0], PLAYER_CARD_NUM, CARD_FACE_RANGE);
+    cardPlan(players[1], PLAYER_CARD_NUM, CARD_FACE_RANGE);
     displayPlanDeck(players, PLAYER_NUM);
 
     displayComb(players, PLAYER_NUM);
-    
-    
+
     return 0;
 }

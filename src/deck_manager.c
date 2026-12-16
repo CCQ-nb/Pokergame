@@ -20,6 +20,7 @@ void createDeck(Deck *deck) {
             deck->cards[(4 * i) + j].face = i + 1;
             deck->cards[(4 * i) + j].suit = SUIT[j];
             deck->cards[(4 * i) + j].send = false;
+            deck->cards[(4 * i) + j].comb = false;
         }
     }
 

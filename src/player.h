@@ -4,7 +4,7 @@
 #include <stdio.h>
 #include "deck_maneger.h"
 
-#define PLAYER_CARD_NUM 16
+#define PLAYER_CARD_NUM 24
 #define PLAYER_NUM 2
 
 
@@ -42,7 +42,9 @@ extern void displayPlayers(Player *players[], int playerNum, int playerCardNum);
 extern void sortPlayerDeck(Player *players[], int playerNum, int playerCardNum);
 extern void countPlayerCard(Player *players[], int playerNum, int playerCardNum);
 extern void displayPlanDeck(Player *players[], int playerNum);
-extern void cardPlan(Player *player, int playerCardNum);
+extern void cardPlan(Player *player, int playerCardNum, int cardFaceRange);
 extern void displayComb(Player *players[], int playerNum);
+extern int findSeqInDeck(Player *player, int face, int cardFaceRange);
+extern Comb findStraight(Player *player, int cardFaceRange);
 
 #endif

@@ -24,6 +24,7 @@ suit: 0->Spade , 1->Heart, ...
 typedef struct Card{
     int face;
     int suit;
+    bool comb;
     bool send;
 } Card;
 

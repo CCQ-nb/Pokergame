@@ -44,7 +44,7 @@ char showFace(int face) {
             show = 'K';
             break;
         default:
-            show = '-';     //error
+            show = '-';   
             break;
         }
     }
@@ -261,12 +261,16 @@ void countPlayerCard(Player *players[], int playerNum, int playerCardNum) {
     }
 }
 
-void cardPlan(Player *player, int playerCardNum) {
-    int i, j;
+void cardPlan(Player *player, int playerCardNum, int cardFaceRange) {
+    int i, j, k;
     int seq;
+    int seqStart;
+    int seqEnd;
+    int unused;
     int countPlan = 0;
     int oneFaceNum;
     Comb comb;
+    Card bomb[4];
     Card three[3];
     Card two[2];
     Card one[1];
@@ -275,24 +279,93 @@ void cardPlan(Player *player, int playerCardNum) {
     memset(player->combPlan, 0, sizeof(player->combPlan));
     memset(player->deckPlan, 0, sizeof(player->deckPlan));
 
+    //Reset the comb marks.
+    for (i = 0; i < playerCardNum; i ++) {
+        player->deckPlayer[i].comb = false;
+    }
+
+    //Bomb: priority 1.
     for (i = 0; i < playerCardNum; i ++) {
 
-        //The specific face's quantity.
         oneFaceNum = player->countCount[i];
 
-        //Three same card.
-        if (oneFaceNum == 3) {
+        if (oneFaceNum == 4) {
 
             seq = player->countSeq1[i];
+
+            memset(&comb, 0, sizeof(comb));
+            comb.combId = BOMB;
+            comb.cardNum = 4;
+            comb.maxFace = player->countFace[i];
+
+            for (j = 0; j < comb.cardNum; j ++) {
+
+                player->deckPlayer[seq + j].comb = true;
+
+                bomb[j] = player->deckPlayer[seq + j];
+                comb.seqInDeck[j] = seq + j;
+            }
+
+            memcpy(player->deckPlan[countPlan], bomb, sizeof(bomb));
+            player->combPlan[countPlan] = comb;
+
+            countPlan ++;
+        }
+    }
+
+    //Straight: priority 2, only use cards not already taken by bombs.
+    while (1) {
+
+        comb = findStraight(player, cardFaceRange);
+
+        if (comb.cardNum == 0) {
+            break;
+        }
+
+        Card straight[comb.cardNum];
+
+        for (j = 0; j < comb.cardNum; j ++) {
+            seq = comb.seqInDeck[j];
+            straight[j] = player->deckPlayer[seq];
+        }
+
+        memcpy(player->deckPlan[countPlan], straight, sizeof(straight));
+        player->combPlan[countPlan] = comb;
+
+        countPlan ++;
+    }
+
+    //Three same card: priority 3, only use unused cards.
+    for (i = 0; i < playerCardNum; i ++) {
+
+        seqStart = player->countSeq1[i];
+        seqEnd = seqStart + player->countCount[i] - 1;
+        unused = 0;
+
+        for (j = seqStart; j <= seqEnd; j ++) {
+            if (!player->deckPlayer[j].comb) {
+                unused ++;
+            }
+        }
+
+        if (unused == 3) {
 
             memset(&comb, 0, sizeof(comb));
             comb.combId = THREE;
             comb.cardNum = 3;
             comb.maxFace = player->countFace[i];
 
-            for (j = 0; j < comb.cardNum; j ++) {
-                three[j] = player->deckPlayer[seq + j];
-                comb.seqInDeck[j] = seq + j;
+            k = 0;
+
+            for (j = seqStart; j <= seqEnd; j ++) {
+                if (!player->deckPlayer[j].comb) {
+
+                    player->deckPlayer[j].comb = true;
+
+                    three[k] = player->deckPlayer[j];
+                    comb.seqInDeck[k] = j;
+                    k ++;
+                }
             }
 
             memcpy(player->deckPlan[countPlan], three, sizeof(three));
@@ -302,23 +375,37 @@ void cardPlan(Player *player, int playerCardNum) {
         }
     }
 
+    //Two same card: priority 4, only use unused cards.
     for (i = 0; i < playerCardNum; i ++) {
 
-        oneFaceNum = player->countCount[i];
+        seqStart = player->countSeq1[i];
+        seqEnd = seqStart + player->countCount[i] - 1;
+        unused = 0;
 
-        //Two same card.
-        if (oneFaceNum == 2) {
+        for (j = seqStart; j <= seqEnd; j ++) {
+            if (!player->deckPlayer[j].comb) {
+                unused ++;
+            }
+        }
 
-            seq = player->countSeq1[i];
+        if (unused == 2) {
 
             memset(&comb, 0, sizeof(comb));
             comb.combId = TWO;
             comb.cardNum = 2;
             comb.maxFace = player->countFace[i];
 
-            for (j = 0; j < comb.cardNum; j ++) {
-                two[j] = player->deckPlayer[seq + j];
-                comb.seqInDeck[j] = seq + j;
+            k = 0;
+
+            for (j = seqStart; j <= seqEnd; j ++) {
+                if (!player->deckPlayer[j].comb) {
+
+                    player->deckPlayer[j].comb = true;
+
+                    two[k] = player->deckPlayer[j];
+                    comb.seqInDeck[k] = j;
+                    k ++;
+                }
             }
 
             memcpy(player->deckPlan[countPlan], two, sizeof(two));
@@ -328,24 +415,20 @@ void cardPlan(Player *player, int playerCardNum) {
         }
     }
 
+    //One card: priority 5, every remaining unused card becomes a single.
     for (i = 0; i < playerCardNum; i ++) {
 
-        oneFaceNum = player->countCount[i];
-
-        //One card.
-        if (oneFaceNum == 1) {
-
-            seq = player->countSeq1[i];
+        if (!player->deckPlayer[i].comb) {
 
             memset(&comb, 0, sizeof(comb));
             comb.combId = ONE;
             comb.cardNum = 1;
-            comb.maxFace = player->countFace[i];
+            comb.maxFace = player->deckPlayer[i].face;
+            comb.seqInDeck[0] = i;
 
-            for (j = 0; j < comb.cardNum; j ++) {
-                one[j] = player->deckPlayer[seq + j];
-                comb.seqInDeck[j] = seq + j;
-            }
+            one[0] = player->deckPlayer[i];
+
+            player->deckPlayer[i].comb = true;
 
             memcpy(player->deckPlan[countPlan], one, sizeof(one));
             player->combPlan[countPlan] = comb;
@@ -372,28 +455,14 @@ void displayPlanDeck(Player *players[], int playerNum) {
         //Comb
         for (j = 0; j < (players[i]->countPlan); j ++) {
 
-            face = players[i]->deckPlan[j][0].face;
-
-            //Comb size: look the face up in countFace/countCount
-            size = 0;
-
-            for (k = 0; k < PLAYER_CARD_NUM; k ++) {
-
-                if (players[i]->countFace[k] == face) {
-                    size = players[i]->countCount[k];
-                    break;
-                }
-            }
-
-            if (size <= 0) {
-                size = 1;
-            }
+            size = players[i]->combPlan[j].cardNum;
 
             printf("[");
 
             //Card
             for (k = 0; k < size; k ++) {
 
+                face = players[i]->deckPlan[j][k].face;
                 suit = players[i]->deckPlan[j][k].suit;
 
                 if (face == 10) {
@@ -420,6 +489,37 @@ void displayPlanDeck(Player *players[], int playerNum) {
     }
 }
 
+//Find available seq in player deck for specific face(Version Comb)
+int findSeqInDeck(Player *player, int face, int cardFaceRange) {
+    int i;
+    int seqFirst = -1;
+    int seqLast = -1;
+
+    for (i = 0; i < cardFaceRange; i ++) {
+
+        if (player->countFace[i] == face) {
+            seqFirst = player->countSeq1[i];
+            seqLast = seqFirst + player->countCount[i] - 1;
+            break;
+        }
+    }
+
+    if (seqFirst < 0) {
+        return -1;
+    }
+
+    for (i = seqFirst; i <= seqLast; i ++) {
+
+        if (player->deckPlayer[i].comb == false) {
+            player->deckPlayer[i].comb = true;
+            return i;
+        }
+    }
+
+    //No available Card
+    return -1;
+}
+
 void displayComb(Player *players[], int playerNum) {
 
     int i, j;
@@ -441,4 +541,62 @@ void displayComb(Player *players[], int playerNum) {
 
         printf("\n");
     }
+}
+
+Comb findStraight(Player *player, int cardFaceRange) {
+    int i, j, seq;
+    int playerCardCount[cardFaceRange];
+    int bestLen = 0;
+    int bestStart = 0;
+    int curLen = 0;
+    int curStart = 0;
+    Comb comb;
+
+    memset(&comb, 0, sizeof(comb));
+    memset(playerCardCount, 0, sizeof(playerCardCount));
+
+    //Find available Card
+    for (i = 0; i < PLAYER_CARD_NUM; i ++) {
+        if (!player->deckPlayer[i].comb) {
+            playerCardCount[player->deckPlayer[i].face - 1] ++;
+        }
+    }
+
+    //Find longest one
+    for (i = 0; i < cardFaceRange; i ++) {
+
+        if (playerCardCount[i] > 0) {
+            if (curLen == 0) {
+                curStart = i;
+            }
+            curLen ++;
+
+            if (curLen > bestLen) {
+                bestLen = curLen;
+                bestStart = curStart;
+            }
+        }
+        else {
+            curLen = 0;
+        }
+    }
+
+    if (bestLen < 3) {
+        return comb;
+    }
+
+    comb.combId = STRAIGHT;
+    comb.cardNum = bestLen;
+    comb.maxFace = bestStart + bestLen;
+
+    for (j = 0; j < bestLen; j ++) {
+        seq = findSeqInDeck(player, bestStart + 1 + j, cardFaceRange);
+        if (seq < 0) {
+            comb.cardNum = 0;
+            return comb;
+        }
+        comb.seqInDeck[j] = seq;
+    }
+
+    return comb;
 }
