@@ -5,8 +5,8 @@
 #include <stdbool.h>
 #include "deck_maneger.h"
 
-#define PLAYER_CARD_NUM 24
-#define PLAYER_NUM 2
+#define PLAYER_CARD_NUM 13
+#define PLAYER_NUM 4
 #define COMB_NUM 5
 
 

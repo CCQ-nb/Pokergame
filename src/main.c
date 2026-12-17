@@ -7,6 +7,7 @@
 #include "game.h"
 
 int main() {
+    int i;
     
     srand(time(NULL));
     
@@ -22,16 +23,19 @@ int main() {
 
     countPlayerCard(players, PLAYER_NUM, PLAYER_CARD_NUM);
 
-    cardPlan(players[0], PLAYER_CARD_NUM, CARD_FACE_RANGE);
-    cardPlan(players[1], PLAYER_CARD_NUM, CARD_FACE_RANGE);
+    for (i = 0; i < PLAYER_NUM; i ++) {
+        cardPlan(players[i], PLAYER_CARD_NUM, CARD_FACE_RANGE);
+    }
+    
     displayPlanDeck(players, PLAYER_NUM);
 
     displayComb(players, PLAYER_NUM);
 
     int playerPriority[5] = {BOMB, STRAIGHT, THREE, TWO, ONE};
 
-    createPlayerTrend(players[0], false, true, playerPriority);
-    createPlayerTrend(players[1], false, true, playerPriority);
+    for (i = 0; i < PLAYER_NUM; i ++) {
+        createPlayerTrend(players[i], false, true, playerPriority);
+    }
 
     gamePlay(players);
 

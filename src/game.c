@@ -24,14 +24,25 @@ bool isWin(Player *player, int playerCardNum) {
 }
 
 //Display one play (or give up).
-void displayPlay(Player *players[], int playerSeq, Comb comb) {
+//The cards of comb have already been marked isPlay, so the count before
+//this play is (unplayed cards now + comb.cardNum).
+void displayPlay(Player *players[], int playerSeq, Comb comb, int playerCardNum) {
     int i;
     int cardSeq;
     int face;
     int suit;
+    int remaining = 0;
     char show;
 
-    printf("  Player_%c: ", (char)('A' + playerSeq));
+    for (i = 0; i < playerCardNum; i ++) {
+        if (!players[playerSeq]->deckPlayer[i].isPlay) {
+            remaining ++;
+        }
+    }
+
+    remaining += comb.cardNum;
+
+    printf("  Player_%c (%2d): ", (char)('A' + playerSeq), remaining);
 
     if (comb.combId == 0 || comb.cardNum == 0) {
         printf("give up\n");
@@ -63,59 +74,96 @@ void displayPlay(Player *players[], int playerSeq, Comb comb) {
 }
 
 //Display game results
-void displayGameResult(Player *players[]) {
+void displayGameResult(Player *players[], int playerNum, int playerCardNum) {
     int i;
-    int winner;
-    int loser;
-    int remaining = 0;
+    int j;
+    int winner = -1;
+    int remaining;
 
-    if (isWin(players[0], PLAYER_CARD_NUM)) {
-        winner = 0;
+    printf("Game results:\n");
+
+    for (i = 0; i < playerNum; i ++) {
+        if (isWin(players[i], playerCardNum)) {
+            winner = i;
+            break;
+        }
     }
-    else if (isWin(players[1], PLAYER_CARD_NUM)) {
-        winner = 1;
-    }
-    else {
+
+    if (winner == -1) {
         printf("  No winner.\n");
         return;
     }
 
-    loser = 1 - winner;
-
-    for (i = 0; i < PLAYER_CARD_NUM; i ++) {
-        if (!players[loser]->deckPlayer[i].isPlay) {
-            remaining ++;
+    //All other players' remaining cards, then the winner.
+    for (i = 0; i < playerNum; i ++) {
+        if (i == winner) {
+            continue;
         }
+
+        remaining = 0;
+
+        for (j = 0; j < playerCardNum; j ++) {
+            if (!players[i]->deckPlayer[j].isPlay) {
+                remaining ++;
+            }
+        }
+
+        printf("  Player_%c remains %d cards.\n", (char)('A' + i), remaining);
     }
 
-    printf("Game results:\n");
     printf("  Player_%c is the winner.\n", (char)('A' + winner));
-    printf("  Player_%c remains %d cards.\n", (char)('A' + loser), remaining);
 }
 
 //Manage games
 //Current Features: One player always plays first and another play second.(Two players)
 void gamePlay(Player *players[]) {
-    Comb combPre;
-    Comb combSecond;
+    int prePlayPlayer = 0;      //Player who play comb previously
+    int curPlayer = 0;          //0->A 1->B ...(A start Now)
+    Comb combCur;
+    Comb combNext;
+
+    memset(&combCur, 0, sizeof(combCur));
 
     printf("\n\nPlay the game:\n");
 
-    while (!(isWin(players[0], PLAYER_CARD_NUM) || isWin(players[1], PLAYER_CARD_NUM))) {
+    while (1) {
 
-        combPre = playFirst(players[0], COMB_NUM);
-        displayPlay(players, 0, combPre);
+        //Game just start.
+        //Or no one play comb.New turn
+        if (prePlayPlayer == curPlayer) {
 
-        if (isWin(players[0], PLAYER_CARD_NUM)) {
+            combCur = playFirst(players[curPlayer], COMB_NUM);
+            displayPlay(players, curPlayer, combCur, PLAYER_CARD_NUM);
+
+            prePlayPlayer = curPlayer;
+        }
+        else {
+            combNext = playSecond(players[curPlayer], combCur);
+
+            //give up
+            if (combNext.maxFace == 0) {
+                displayPlay(players, curPlayer, combNext, PLAYER_CARD_NUM);
+            }
+            else {
+                displayPlay(players, curPlayer, combNext, PLAYER_CARD_NUM);
+                combCur = combNext;
+
+                prePlayPlayer = curPlayer;
+            }
+        }
+
+        if (isWin(players[curPlayer], PLAYER_CARD_NUM)) {
             printf("\n");
             break;
         }
 
-        combSecond = playSecond(players[1], combPre);
-        displayPlay(players, 1, combSecond);
+        curPlayer ++;
 
-        printf("\n");
+        //Reset the curPlayer
+        if (curPlayer == PLAYER_NUM) {
+            curPlayer = 0;
+        }
     }
 
-    displayGameResult(players);
+    displayGameResult(players, PLAYER_NUM, PLAYER_CARD_NUM);
 }

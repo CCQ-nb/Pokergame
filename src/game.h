@@ -6,7 +6,7 @@
 
 extern void gamePlay(Player *players[]);
 extern bool isWin(Player *player, int playerCardNum);
-extern void displayPlay(Player *players[], int playerSeq, Comb comb);
-extern void displayGameResult(Player *players[]);
+extern void displayPlay(Player *players[], int playerSeq, Comb comb, int playerCardNum);
+extern void displayGameResult(Player *players[], int playerNum, int playerCardNum);
 
 #endif
