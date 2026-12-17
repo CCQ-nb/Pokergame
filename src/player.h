@@ -58,9 +58,11 @@ extern void displayPlanDeck(Player *players[], int playerNum);
 extern void cardPlan(Player *player, int playerCardNum, int cardFaceRange);
 extern void displayComb(Player *players[], int playerNum);
 extern int findSeqInDeck(Player *player, int face, int cardFaceRange);
+extern void countPlayerCard(Player *players[], int playerNum, int playerCardNum);
 extern char showFace(int face);
 extern Comb findStraight(Player *player, int cardFaceRange);
 extern Comb playFirst(Player *player, int combNum);
 extern Comb playSecond(Player *player, Comb combPre);
+
 
 #endif
