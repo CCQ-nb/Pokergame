@@ -50,6 +50,7 @@ typedef struct Player{
 
 extern Player *players[PLAYER_NUM];
 extern void createPlayers(int playerNum);
+extern void createPlayerTrend(Player *player, bool isPlayHigh, bool isPlayLong, int playPriority[]);
 extern void displayPlayers(Player *players[], int playerNum, int playerCardNum);
 extern void sortPlayerDeck(Player *players[], int playerNum, int playerCardNum);
 extern void countPlayerCard(Player *players[], int playerNum, int playerCardNum);
@@ -57,7 +58,9 @@ extern void displayPlanDeck(Player *players[], int playerNum);
 extern void cardPlan(Player *player, int playerCardNum, int cardFaceRange);
 extern void displayComb(Player *players[], int playerNum);
 extern int findSeqInDeck(Player *player, int face, int cardFaceRange);
+extern char showFace(int face);
 extern Comb findStraight(Player *player, int cardFaceRange);
 extern Comb playFirst(Player *player, int combNum);
+extern Comb playSecond(Player *player, Comb combPre);
 
 #endif

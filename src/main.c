@@ -1,11 +1,13 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <time.h>
+#include <stdbool.h>
 #include "deck_maneger.h"
 #include "player.h"
+#include "game.h"
 
 int main() {
-
+    
     srand(time(NULL));
     
     createDeck(deck);
@@ -25,6 +27,13 @@ int main() {
     displayPlanDeck(players, PLAYER_NUM);
 
     displayComb(players, PLAYER_NUM);
+
+    int playerPriority[5] = {BOMB, STRAIGHT, THREE, TWO, ONE};
+
+    createPlayerTrend(players[0], false, true, playerPriority);
+    createPlayerTrend(players[1], false, true, playerPriority);
+
+    gamePlay(players);
 
     return 0;
 }
