@@ -757,7 +757,7 @@ Comb playFirst(Player *player, int combNum) {
 //Find the smallest straight that has the same length as combPre and a bigger
 //maxFace. It is extracted from the player's unplayed cards, not from combPlan.
 //The selected cards are marked isPlay.
-static Comb findStraightToBeat(Player *player, Comb combPre, int cardFaceRange) {
+Comb findStraightToBeat(Player *player, Comb combPre, int cardFaceRange) {
     int i, j;
     int needLen = combPre.cardNum;
     int maxFace;

@@ -115,55 +115,66 @@ void displayGameResult(Player *players[], int playerNum, int playerCardNum) {
 }
 
 //Manage games
-//Current Features: One player always plays first and another play second.(Two players)
-void gamePlay(Player *players[]) {
-    int prePlayPlayer = 0;      //Player who play comb previously
-    int curPlayer = 0;          //0->A 1->B ...(A start Now)
-    Comb combCur;
+//Game is the single source of truth for the whole game.
+void gamePlay(Game *game) {
+    int i;
     Comb combNext;
+    Player *refs[PLAYER_NUM];
 
-    memset(&combCur, 0, sizeof(combCur));
+    if (game == NULL) {
+        return;
+    }
+
+    if (game->playerNum <= 0 || game->playerNum > PLAYER_NUM) {
+        return;
+    }
+
+    for (i = 0; i < game->playerNum; i ++) {
+        refs[i] = &game->playersRecord[i];
+    }
 
     printf("\n\nPlay the game:\n");
 
-    while (1) {
+    while (!game->isEnd) {
 
         //Game just start.
         //Or no one play comb.New turn
-        if (prePlayPlayer == curPlayer) {
+        if (game->prePlayPlayer == game->curPlayer) {
 
-            combCur = playFirst(players[curPlayer], COMB_NUM);
-            displayPlay(players, curPlayer, combCur, PLAYER_CARD_NUM);
+            game->combCur = playFirst(refs[game->curPlayer], COMB_NUM);
+            displayPlay(refs, game->curPlayer, game->combCur, PLAYER_CARD_NUM);
 
-            prePlayPlayer = curPlayer;
+            game->prePlayPlayer = game->curPlayer;
         }
         else {
-            combNext = playSecond(players[curPlayer], combCur);
+            combNext = playSecond(refs[game->curPlayer], game->combCur);
 
             //give up
             if (combNext.maxFace == 0) {
-                displayPlay(players, curPlayer, combNext, PLAYER_CARD_NUM);
+                displayPlay(refs, game->curPlayer, combNext, PLAYER_CARD_NUM);
             }
             else {
-                displayPlay(players, curPlayer, combNext, PLAYER_CARD_NUM);
-                combCur = combNext;
+                displayPlay(refs, game->curPlayer, combNext, PLAYER_CARD_NUM);
+                game->combCur = combNext;
 
-                prePlayPlayer = curPlayer;
+                game->prePlayPlayer = game->curPlayer;
             }
         }
 
-        if (isWin(players[curPlayer], PLAYER_CARD_NUM)) {
+        if (isWin(refs[game->curPlayer], PLAYER_CARD_NUM)) {
+            game->winner = game->curPlayer;
+            game->isEnd = true;
             printf("\n");
             break;
         }
 
-        curPlayer ++;
+        game->curPlayer ++;
 
         //Reset the curPlayer
-        if (curPlayer == PLAYER_NUM) {
-            curPlayer = 0;
+        if (game->curPlayer == game->playerNum) {
+            game->curPlayer = 0;
         }
     }
 
-    displayGameResult(players, PLAYER_NUM, PLAYER_CARD_NUM);
+    displayGameResult(refs, game->playerNum, PLAYER_CARD_NUM);
 }
