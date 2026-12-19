@@ -37,6 +37,29 @@ void writeHand(FILE *file, Player *player) {
     }
 }
 
+// Hand score is the sum of card face values (A=1, ..., K=13).
+int getHandScore(const Player *player) {
+    int i;
+    int score = 0;
+
+    for (i = 0; i < PLAYER_CARD_NUM; i ++) {
+        score += player->deckPlayer[i].face;
+    }
+
+    return score;
+}
+
+void writeSeedList(FILE *file, const int seeds[], int seedCount) {
+    int i;
+
+    for (i = 0; i < seedCount; i ++) {
+        if (i > 0) {
+            fprintf(file, "|");
+        }
+        fprintf(file, "%d", seeds[i]);
+    }
+}
+
 int runExperiment(void) {
     FILE *origin;
     FILE *stat;
@@ -49,6 +72,20 @@ int runExperiment(void) {
     int wins[PLAYER_NUM] = {0};
     long remainingSum[PLAYER_NUM] = {0};
     int playerPriority[5] = {BOMB, STRAIGHT, THREE, TWO, ONE};
+
+    //statistic the hand deck quality 
+    int scores[PLAYER_NUM];
+    int isHighestScore;
+    int isLowestScore;
+    int highestScoreGames = 0;
+    int highestScoreWins = 0;
+    int lowestScoreGames = 0;
+    int lowestScoreWins = 0;
+    int highestSeeds[GAME_COUNT];
+    int lowestSeeds[GAME_COUNT];
+    int highestSeedCount = 0;
+    int lowestSeedCount = 0;
+    int predictionPlayer = PREDICTION_PLAYER_INDEX;
 
     origin = fopen(RESULT_ORIGIN_FILE, "w");
 
@@ -104,6 +141,30 @@ int runExperiment(void) {
             createPlayerTrend(gamePlayers[i], false, true, playerPriority);
         }
 
+        //Score all initial hands and compare the prediction player with others.
+        for (i = 0; i < PLAYER_NUM; i ++) {
+            scores[i] = getHandScore(gamePlayers[i]);
+        }
+
+        //Ties with the highest/lowest score are counted as highest/lowest.
+        isHighestScore = 1;
+        isLowestScore = 1;
+
+        //Compare the score
+        for (i = 0; i < PLAYER_NUM; i ++) {
+            if (i == predictionPlayer) {
+                continue;
+            }
+
+            if (scores[predictionPlayer] < scores[i]) {
+                isHighestScore = 0;
+            }
+
+            if (scores[predictionPlayer] > scores[i]) {
+                isLowestScore = 0;
+            }
+        }
+
         //Simulate and output result
         winner = simulationWithResult(&game, remaining);
 
@@ -115,6 +176,22 @@ int runExperiment(void) {
 
         //record every game's winner
         wins[winner] ++;
+
+        if (isHighestScore) {
+            highestScoreGames ++;
+            if (winner == predictionPlayer) {
+                highestScoreWins ++;
+            }
+            highestSeeds[highestSeedCount ++] = seed;
+        }
+
+        if (isLowestScore) {
+            lowestScoreGames ++;
+            if (winner == predictionPlayer) {
+                lowestScoreWins ++;
+            }
+            lowestSeeds[lowestSeedCount ++] = seed;
+        }
 
         for (i = 0; i < PLAYER_NUM; i ++) {
             remainingSum[i] += remaining[i];
@@ -153,13 +230,33 @@ int runExperiment(void) {
     fprintf(stat, "Player,Wins,AverageRemaining\n");
 
     //Write statistic information
-    //Total Win times, Average remaining cards 
+    //Total Win times, Average remaining cards
     for (i = 0; i < PLAYER_NUM; i ++) {
         fprintf(stat, "Player_%c,%d,%.2f\n",
                 (char)('A' + i),
                 wins[i],
                 (double)remainingSum[i] / GAME_COUNT);
     }
+
+    //Hand-score statistics for the prediction player.
+    fprintf(stat, "Player_%c_HandScoreHighestGames,%d\n",
+            (char)('A' + predictionPlayer), highestScoreGames);
+    fprintf(stat, "Player_%c_HandScoreHighestWins,%d\n",
+            (char)('A' + predictionPlayer), highestScoreWins);
+    fprintf(stat, "Player_%c_HandScoreLowestGames,%d\n",
+            (char)('A' + predictionPlayer), lowestScoreGames);
+    fprintf(stat, "Player_%c_HandScoreLowestWins,%d\n",
+            (char)('A' + predictionPlayer), lowestScoreWins);
+
+    fprintf(stat, "Player_%c_HandScoreHighestSeeds,",
+            (char)('A' + predictionPlayer));
+    writeSeedList(stat, highestSeeds, highestSeedCount);
+    fprintf(stat, "\n");
+
+    fprintf(stat, "Player_%c_HandScoreLowestSeeds,",
+            (char)('A' + predictionPlayer));
+    writeSeedList(stat, lowestSeeds, lowestSeedCount);
+    fprintf(stat, "\n");
 
     fclose(stat);
 

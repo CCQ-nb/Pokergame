@@ -5,8 +5,8 @@
 #include "player.h"
 #include "deck_maneger.h"
 #include "game.h"
+#include "strategy.h"
 
-extern char showFace(int face);
 
 //Judge if player win
 bool isWin(Player *player, int playerCardNum) {
@@ -118,7 +118,8 @@ void displayGameResult(Player *players[], int playerNum, int playerCardNum) {
 //Game is the single source of truth for the whole game.
 void gamePlay(Game *game) {
     int i;
-    Comb combNext;
+    int actor;
+    Comb action;
     Player *refs[PLAYER_NUM];
 
     if (game == NULL) {
@@ -137,42 +138,15 @@ void gamePlay(Game *game) {
 
     while (!game->isEnd) {
 
-        //Game just start.
-        //Or no one play comb.New turn
-        if (game->prePlayPlayer == game->curPlayer) {
-
-            game->combCur = playFirst(refs[game->curPlayer], COMB_NUM);
-            displayPlay(refs, game->curPlayer, game->combCur, PLAYER_CARD_NUM);
-
-            game->prePlayPlayer = game->curPlayer;
-        }
-        else {
-            combNext = playSecond(refs[game->curPlayer], game->combCur);
-
-            //give up
-            if (combNext.maxFace == 0) {
-                displayPlay(refs, game->curPlayer, combNext, PLAYER_CARD_NUM);
-            }
-            else {
-                displayPlay(refs, game->curPlayer, combNext, PLAYER_CARD_NUM);
-                game->combCur = combNext;
-
-                game->prePlayPlayer = game->curPlayer;
-            }
-        }
-
-        if (isWin(refs[game->curPlayer], PLAYER_CARD_NUM)) {
-            game->winner = game->curPlayer;
-            game->isEnd = true;
-            printf("\n");
+        if (!strategyStep(game, true, &actor, &action)) {
             break;
         }
 
-        game->curPlayer ++;
+        displayPlay(refs, actor, action, PLAYER_CARD_NUM);
 
-        //Reset the curPlayer
-        if (game->curPlayer == game->playerNum) {
-            game->curPlayer = 0;
+        if (game->isEnd) {
+            printf("\n");
+            break;
         }
     }
 
